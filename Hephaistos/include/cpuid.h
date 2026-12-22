@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   cpuid.h                                            :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: vvaucoul <vvaucoul@student.42.Fr>          +#+  +:+       +#+        */
+/*   By: vvaucoul <vvaucoul@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2022/12/10 13:34:43 by vvaucoul          #+#    #+#             */
-/*   Updated: 2023/02/11 14:38:18 by vvaucoul         ###   ########.fr       */
+/*   Updated: 2025/06/25 10:47:13 by vvaucoul         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -50,6 +50,7 @@
 #define bit_AVXVNNIINT8 (1 << 4)
 #define bit_AVXNECONVERT (1 << 5)
 #define bit_CMPXCHG8B (1 << 8)
+#define bit_APIC (1 << 9)
 #define bit_PREFETCHI (1 << 14)
 #define bit_CMOV (1 << 15)
 #define bit_MMX (1 << 23)
@@ -214,28 +215,27 @@
    for cpuid leaf 1. Forcibly zero the two registers before
    calling cpuid as a precaution.  */
 #define __cpuid(level, a, b, c, d)                                    \
-    do                                                                \
-    {                                                                 \
-        if (__builtin_constant_p(level) && (level) != 1)              \
-            __asm__ __volatile__("cpuid\n\t"                          \
-                                 : "=a"(a), "=b"(b), "=c"(c), "=d"(d) \
-                                 : "0"(level));                       \
-        else                                                          \
-            __asm__ __volatile__("cpuid\n\t"                          \
-                                 : "=a"(a), "=b"(b), "=c"(c), "=d"(d) \
-                                 : "0"(level), "1"(0), "2"(0));       \
-    } while (0)
+	do {                                                              \
+		if (__builtin_constant_p(level) && (level) != 1)              \
+			__asm__ __volatile__("cpuid\n\t"                          \
+								 : "=a"(a), "=b"(b), "=c"(c), "=d"(d) \
+								 : "0"(level));                       \
+		else                                                          \
+			__asm__ __volatile__("cpuid\n\t"                          \
+								 : "=a"(a), "=b"(b), "=c"(c), "=d"(d) \
+								 : "0"(level), "1"(0), "2"(0));       \
+	} while (0)
 #else
 #define __cpuid(level, a, b, c, d)                            \
-    __asm__ __volatile__("cpuid\n\t"                          \
-                         : "=a"(a), "=b"(b), "=c"(c), "=d"(d) \
-                         : "0"(level))
+	__asm__ __volatile__("cpuid\n\t"                          \
+						 : "=a"(a), "=b"(b), "=c"(c), "=d"(d) \
+						 : "0"(level))
 #endif
 
 #define __cpuid_count(level, count, a, b, c, d)               \
-    __asm__ __volatile__("cpuid\n\t"                          \
-                         : "=a"(a), "=b"(b), "=c"(c), "=d"(d) \
-                         : "0"(level), "2"(count))
+	__asm__ __volatile__("cpuid\n\t"                          \
+						 : "=a"(a), "=b"(b), "=c"(c), "=d"(d) \
+						 : "0"(level), "2"(count))
 
 /* Return highest supported input value for cpuid instruction.  ext can
    be either 0x0 or 0x80000000 to return highest supported value for
@@ -245,53 +245,52 @@
    (as found in ebx register) are returned in location pointed by sig.  */
 
 static __inline unsigned int
-__get_cpuid_max(unsigned int __ext, unsigned int *__sig)
-{
-    unsigned int __eax, __ebx, __ecx, __edx;
+__get_cpuid_max(unsigned int __ext, unsigned int *__sig) {
+	unsigned int __eax, __ebx, __ecx, __edx;
 
 #ifndef __x86_64__
-    /* See if we can use cpuid.  On AMD64 we always can.  */
+	/* See if we can use cpuid.  On AMD64 we always can.  */
 #if __GNUC__ >= 3
-    __asm__("pushf{l|d}\n\t"
-            "pushf{l|d}\n\t"
-            "pop{l}\t%0\n\t"
-            "mov{l}\t{%0, %1|%1, %0}\n\t"
-            "xor{l}\t{%2, %0|%0, %2}\n\t"
-            "push{l}\t%0\n\t"
-            "popf{l|d}\n\t"
-            "pushf{l|d}\n\t"
-            "pop{l}\t%0\n\t"
-            "popf{l|d}\n\t"
-            : "=&r"(__eax), "=&r"(__ebx)
-            : "i"(0x00200000));
+	__asm__("pushf{l|d}\n\t"
+			"pushf{l|d}\n\t"
+			"pop{l}\t%0\n\t"
+			"mov{l}\t{%0, %1|%1, %0}\n\t"
+			"xor{l}\t{%2, %0|%0, %2}\n\t"
+			"push{l}\t%0\n\t"
+			"popf{l|d}\n\t"
+			"pushf{l|d}\n\t"
+			"pop{l}\t%0\n\t"
+			"popf{l|d}\n\t"
+			: "=&r"(__eax), "=&r"(__ebx)
+			: "i"(0x00200000));
 #else
-    /* Host GCCs older than 3.0 weren't supporting Intel asm syntax
-       nor alternatives in i386 code.  */
-    __asm__("pushfl\n\t"
-            "pushfl\n\t"
-            "popl\t%0\n\t"
-            "movl\t%0, %1\n\t"
-            "xorl\t%2, %0\n\t"
-            "pushl\t%0\n\t"
-            "popfl\n\t"
-            "pushfl\n\t"
-            "popl\t%0\n\t"
-            "popfl\n\t"
-            : "=&r"(__eax), "=&r"(__ebx)
-            : "i"(0x00200000));
+	/* Host GCCs older than 3.0 weren't supporting Intel asm syntax
+	   nor alternatives in i386 code.  */
+	__asm__("pushfl\n\t"
+			"pushfl\n\t"
+			"popl\t%0\n\t"
+			"movl\t%0, %1\n\t"
+			"xorl\t%2, %0\n\t"
+			"pushl\t%0\n\t"
+			"popfl\n\t"
+			"pushfl\n\t"
+			"popl\t%0\n\t"
+			"popfl\n\t"
+			: "=&r"(__eax), "=&r"(__ebx)
+			: "i"(0x00200000));
 #endif
 
-    if (!((__eax ^ __ebx) & 0x00200000))
-        return 0;
+	if (!((__eax ^ __ebx) & 0x00200000))
+		return 0;
 #endif
 
-    /* Host supports cpuid.  Return highest supported cpuid input value.  */
-    __cpuid(__ext, __eax, __ebx, __ecx, __edx);
+	/* Host supports cpuid.  Return highest supported cpuid input value.  */
+	__cpuid(__ext, __eax, __ebx, __ecx, __edx);
 
-    if (__sig)
-        *__sig = __ebx;
+	if (__sig)
+		*__sig = __ebx;
 
-    return __eax;
+	return __eax;
 }
 
 /* Return cpuid data for requested cpuid leaf, as found in returned
@@ -301,41 +300,37 @@ __get_cpuid_max(unsigned int __ext, unsigned int *__sig)
 
 static __inline int
 __get_cpuid(unsigned int __leaf,
-            unsigned int *__eax, unsigned int *__ebx,
-            unsigned int *__ecx, unsigned int *__edx)
-{
-    unsigned int __ext = __leaf & 0x80000000;
-    unsigned int __maxlevel = __get_cpuid_max(__ext, 0);
+			unsigned int *__eax,
+			unsigned int *__ebx,
+			unsigned int *__ecx,
+			unsigned int *__edx) {
+	unsigned int __ext		= __leaf & 0x80000000;
+	unsigned int __maxlevel = __get_cpuid_max(__ext, 0);
 
-    if (__maxlevel == 0 || __maxlevel < __leaf)
-        return 0;
+	if (__maxlevel == 0 || __maxlevel < __leaf)
+		return 0;
 
-    __cpuid(__leaf, *__eax, *__ebx, *__ecx, *__edx);
-    return 1;
+	__cpuid(__leaf, *__eax, *__ebx, *__ecx, *__edx);
+	return 1;
 }
 
 /* Same as above, but sub-leaf can be specified.  */
 
 static __inline int
-__get_cpuid_count(unsigned int __leaf, unsigned int __subleaf,
-                  unsigned int *__eax, unsigned int *__ebx,
-                  unsigned int *__ecx, unsigned int *__edx)
-{
-    unsigned int __ext = __leaf & 0x80000000;
-    unsigned int __maxlevel = __get_cpuid_max(__ext, 0);
+__get_cpuid_count(unsigned int __leaf, unsigned int __subleaf, unsigned int *__eax, unsigned int *__ebx, unsigned int *__ecx, unsigned int *__edx) {
+	unsigned int __ext		= __leaf & 0x80000000;
+	unsigned int __maxlevel = __get_cpuid_max(__ext, 0);
 
-    if (__maxlevel == 0 || __maxlevel < __leaf)
-        return 0;
+	if (__maxlevel == 0 || __maxlevel < __leaf)
+		return 0;
 
-    __cpuid_count(__leaf, __subleaf, *__eax, *__ebx, *__ecx, *__edx);
-    return 1;
+	__cpuid_count(__leaf, __subleaf, *__eax, *__ebx, *__ecx, *__edx);
+	return 1;
 }
 
 static __inline void
-__cpuidex(int __cpuid_info[4], int __leaf, int __subleaf)
-{
-    __cpuid_count(__leaf, __subleaf, __cpuid_info[0], __cpuid_info[1],
-                  __cpuid_info[2], __cpuid_info[3]);
+__cpuidex(int __cpuid_info[4], int __leaf, int __subleaf) {
+	__cpuid_count(__leaf, __subleaf, __cpuid_info[0], __cpuid_info[1], __cpuid_info[2], __cpuid_info[3]);
 }
 
 #endif /* _CPUID_H_INCLUDED */
