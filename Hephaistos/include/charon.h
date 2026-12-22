@@ -20,7 +20,6 @@
 
 #ifndef __HEPHAISTOS__
 #define __HEPHAISTOS__
-#include <drivers/tty.h>
 // #include <kernel.h>
 #include <mm/kheap.h>
 #include <mm/mm.h>

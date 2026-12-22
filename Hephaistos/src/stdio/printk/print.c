@@ -26,7 +26,7 @@
  * @param c Character to output.
  */
 void putchar(char c) {
-	tty_putchar(c);
+	printk_putchar(c);
 }
 
 /**

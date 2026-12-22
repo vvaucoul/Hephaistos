@@ -41,7 +41,6 @@
 
 typedef struct s_printk {
 	va_list args;
-	char format[1024];
 
 	int32_t space;
 	bool space_is_star;
@@ -53,6 +52,12 @@ typedef struct s_printk {
 } printk_t;
 
 extern printk_t _g_printk;
+
+/* The host kernel plugs its console in here. Output is silent until it does.
+   printk emits raw bytes, escape sequences included: interpreting them is the
+   console's job, not the library's. */
+extern void printk_set_output(void (*putc)(char));
+extern void printk_putchar(char c);
 
 extern uint32_t printk(const char *format, ...);
 // extern void vsprintk(const char *str, void (*write)(const char), const char *format, va_list arg);
