@@ -15,6 +15,10 @@
 #include <errno.h>
 #include <time.h>
 
+/* Provided by the kernel PIT. Declared here rather than relied on implicitly:
+   the counter fields are milliseconds, not seconds. */
+extern uint64_t pit_get_uptime_ms(void);
+
 /**
  * @brief Starts the time counter by recording the current timer ticks as the start time.
  *
@@ -25,7 +29,7 @@ int counter_start(counter_t *counter) {
 		return -EINVAL;
 	}
 
-	counter->start = pit_get_ticks();
+	counter->start = (uint32_t)pit_get_uptime_ms();
 	return 0;
 }
 
@@ -39,7 +43,7 @@ int counter_stop(counter_t *counter) {
 		return -EINVAL;
 	}
 
-	counter->end = pit_get_ticks();
+	counter->end = (uint32_t)pit_get_uptime_ms();
 	return 0;
 }
 
