@@ -21,7 +21,7 @@ else
 	CCACHE = ccache
 endif
 
-CC = i386-elf-gcc
+CC ?= i386-elf-gcc
 
 SCRIPTS_DIR = scripts
 KERNEL_DIRECTORY = kernel
@@ -32,8 +32,7 @@ ASM = nasm
 
 DEFAULT_FLAGS = -Wall -Wextra -Werror -Wfatal-errors
 CFLAGS = -fno-builtin -fno-exceptions -fno-stack-protector -nostdlib -nodefaultlibs -nostdinc \
-		 -ffreestanding -O0 -std=c2x -m32
-LDFLAGS = -g3 -m32
+		 -ffreestanding -g3 -O0 -std=c2x -m32
 ASM_FLAGS = -f elf32
 
 LIB_DIR = Hephaistos
@@ -58,7 +57,7 @@ DEPENDS_ASM = $(SRCS_ASM:.s=.d)
 
 %.o: %.c
 	@printf "$(_LWHITE) $(_DIM)- Compiling: $(_END)$(_DIM)--------$(_END)$(_LCYAN) %s $(_END)$(_LGREEN)[$(_LWHITE)✓$(_LGREEN)]$(_END)\n" $< 
-	@$(CC) $(LDFLAGS) $(DEFAULT_FLAGS) $(CFLAGS) $(INCLUDES) -MD -c $< -o $@
+	@$(CC) $(DEFAULT_FLAGS) $(CFLAGS) $(INCLUDES) -MD -c $< -o $@
 
 %.o: %.s
 	@printf "$(_LWHITE) $(_DIM)- Compiling: $(_END)$(_DIM)--------$(_END)$(_LPURPLE) %s $(_END)$(_LGREEN)[$(_LWHITE)✓$(_LGREEN)]$(_END)\n" $< 
